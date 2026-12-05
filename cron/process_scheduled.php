@@ -16,9 +16,24 @@ $pdo = cli_db();
 $stateDir = STATE_DIR;
 if (!is_dir($stateDir)) @mkdir($stateDir, 0750, true);
 
-// serialize concurrent runs
-$lock = $pdo->query("SELECT GET_LOCK('tm_sched', 0) AS l")->fetch();
-if (!$lock || (int)$lock['l'] !== 1) exit(0); // another run is active
+// serialize concurrent runs.
+// cPanel: GET_LOCK (named mutex). Serverless (PlanetScale/Vitess):
+// no named locks — guard with an UPDATE ... claim + re-check.
+if (SERVERLESS) {
+    $claimed = $pdo->prepare("UPDATE rate_limits SET count = count + 1, first_at = NOW()
+                              WHERE bucket = 'tm_sched_cron' AND first_at < (NOW() - INTERVAL 55 SECOND)");
+    $claimed->execute();
+    if ($claimed->rowCount() === 0) {
+        // either another run holds the claim or the row is missing — try to create it
+        try {
+            $pdo->prepare("INSERT INTO rate_limits (bucket, count, first_at) VALUES ('tm_sched_cron', 1, NOW())")
+                ->execute();
+        } catch (Throwable $e) { /* race lost — another run claimed it */ exit(0); }
+    }
+} else {
+    $lock = $pdo->query("SELECT GET_LOCK('tm_sched', 0) AS l")->fetch();
+    if (!$lock || (int)$lock['l'] !== 1) exit(0); // another run is active
+}
 
 $log = fn($m) => file_put_contents($stateDir . '/last_scheduled.txt', date('c') . " $m\n", FILE_APPEND);
 
@@ -92,6 +107,6 @@ foreach ($due as $m) {
 $pdo->exec("DELETE FROM scheduled_messages
             WHERE status IN ('sent','failed','canceled') AND sent_at < (NOW() - INTERVAL 7 DAY)");
 
-$pdo->query("SELECT RELEASE_LOCK('tm_sched')");
+if (!SERVERLESS) { $pdo->query("SELECT RELEASE_LOCK('tm_sched')"); }
 echo "scheduled: sent=$sentN failed=$failN\n";
 exit(0);
