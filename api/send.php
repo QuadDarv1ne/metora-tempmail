@@ -20,7 +20,7 @@ $total = 0;
 $files = $_FILES['attachments'] ?? null;
 if ($files && is_array($files['name'])) {
     $count = count($files['name']);
-    if ($count > att_limit($u)) json_error('حداکثر ' . att_limit($u) . ' پیوست در هر ایمیل' . (is_premium($u) ? '' : ' (پرمیوم: ۵)'));
+    if ($count > att_limit($u)) json_error('err_att_max_count' . (is_premium($u) ? '' : '_free'), 400, ['n' => att_limit($u), 'prem' => ATTACH_LIMIT_PREMIUM]);
     for ($i = 0; $i < $count; $i++) {
         if (($files['error'][$i] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) continue;
         $one = [
@@ -30,11 +30,11 @@ if ($files && is_array($files['name'])) {
             'error' => $files['error'][$i],
             'size' => $files['size'][$i],
         ];
-        if ($one['size'] > MAX_UPLOAD_BYTES) json_error('حجم هر فایل حداکثر ' . MAX_UPLOAD_MB . ' مگابایت است');
+        if ($one['size'] > MAX_UPLOAD_BYTES) json_error('err_att_max_per', 400, ['mb' => MAX_UPLOAD_MB]);
         $total += $one['size'];
-        if ($total > MAX_UPLOAD_BYTES * 2) json_error('مجموع پیوست‌ها نباید از ' . (MAX_UPLOAD_MB * 2) . ' مگابایت بگذرد');
+        if ($total > MAX_UPLOAD_BYTES * 2) json_error('err_att_max_total', 400, ['mb' => MAX_UPLOAD_MB * 2]);
         try { $attachments[] = store_attachment($one); }
-        catch (RuntimeException $e) { json_error('ذخیره فایل ناموفق: ' . $e->getMessage()); }
+        catch (RuntimeException $e) { json_error('err_file_save_failed', 400, ['msg' => $e->getMessage()]); }
     }
 }
 
@@ -63,9 +63,7 @@ try {
     if ($limit !== PHP_INT_MAX && $used >= $limit) {
         if (SERVERLESS) { $pdo->rollBack(); }
         else { $pdo->query("SELECT RELEASE_LOCK('$lockKey')"); }
-        json_error(is_premium($u)
-            ? "سهمیه ارسال پرمیوم ($limit ایمیل در هر ۶ ساعت) پر شده است."
-            : "سهمیه ارسال رایگان ($limit ایمیل در هر ۶ ساعت) پر شده است. برای ارسال بیشتر پرمیوم شوید.", 429);
+        json_error(is_premium($u) ? 'err_quota_exceeded_premium' : 'err_quota_exceeded', 429, ['limit' => $limit]);
     }
 
     // reserve the slot FIRST (even if the MTA later fails we keep the slot —
@@ -84,7 +82,7 @@ try {
         }
         if (SERVERLESS) { $pdo->rollBack(); }
         else { $pdo->query("SELECT RELEASE_LOCK('$lockKey')"); }
-        json_error($res['error'] . ($res['detail'] ? ' — ' . $res['detail'] : ''), 500);
+        json_error('err_send_failed', 500, ['msg' => $res['error'] . ($res['detail'] ? ' — ' . $res['detail'] : '')]);
     }
 
     save_sent_copy((int)$u['id'], $mail, $attachments);

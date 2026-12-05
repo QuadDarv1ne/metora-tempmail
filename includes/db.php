@@ -6,6 +6,11 @@ if (file_exists(__DIR__ . '/config.php')) {
 } else {
     require_once __DIR__ . '/config.sample.php';
 }
+// Legacy config.php files (pre-serverless) don't define SERVERLESS — provide
+// a safe default so updated code doesn't fatal with an undefined constant.
+if (!defined('SERVERLESS')) {
+    define('SERVERLESS', false);
+}
 
 function db(): PDO {
     static $pdo = null;

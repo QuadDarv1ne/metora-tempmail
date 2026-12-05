@@ -303,7 +303,7 @@ if ($method === 'POST') {
         $email = strtolower(trim($in['email'] ?? ''));
         $pass = (string)($in['password'] ?? '');
         if (!valid_email($email) || !str_ends_with($email, '@' . MAIL_DOMAIN))
-            json_error('ایمیل ادمین باید روی دامنه @' . MAIL_DOMAIN . ' باشد');
+            json_error('err_admin_email_domain', 400, ['domain' => MAIL_DOMAIN]);
         if (strlen($pass) < 8) json_error('err_new_admin_password_too_short');
         $stmt = $pdo->prepare("SELECT id FROM accounts WHERE email = ?");
         $stmt->execute([$email]);
