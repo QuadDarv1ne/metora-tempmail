@@ -221,6 +221,14 @@ Self-hosting на любом cPanel-виртуальном хостинге пр
 
 Issues и pull request'и приветствуются. По вопросам о публичном сервисе пишите в Telegram: **[@daronelydev](https://t.me/daronelydev)**.
 
+## 👤 Автор
+
+**Дуплей Максим Игоревич** (Maksim Dupley) — разработка, русская локализация, serverless-поддержка (Netlify / Vercel) и серверный i18n ошибок.
+
+- ✉️ Email: [maksimqwe42@mail.ru](mailto:maksimqwe42@mail.ru)
+- 📱 Телефон: [+7 915 048-02-49](tel:+79150480249)
+- 💬 Telegram: [@quadd4rv1n7](https://t.me/quadd4rv1n7)
+
 ## 📄 Лицензия
 
 [MIT](LICENSE) — делайте что хотите, ссылка на автора будет приятна.

@@ -208,6 +208,14 @@ bcrypt+pepper · prepared statements همه‌جا · سشن HttpOnly/SameSite �
 
 MIT — آزادانه fork کنید، ولی اسپم نسازید 🙂
 
+## 👤 نویسنده
+
+**ماکسیم داپلی (Дуплей Максим Игоревич / Maksim Dupley)** — توسعه، بومی‌سازی روسی، پشتیبانی serverless (Netlify / Vercel) و i18n سمت سرور خطاها.
+
+- ✉️ ایمیل: [maksimqwe42@mail.ru](mailto:maksimqwe42@mail.ru)
+- 📱 تلفن: [+7 915 048-02-49](tel:+79150480249)
+- 💬 تلگرام: [@quadd4rv1n7](https://t.me/quadd4rv1n7)
+
 <div align="center">
 <sub>ساخته‌شده با ♥ توسط <a href="https://github.com/Daronely">Daronely</a> زیر چتر <a href="https://metora.ir">Metora</a></sub>
 </div>

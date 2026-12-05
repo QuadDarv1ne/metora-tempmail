@@ -211,6 +211,14 @@ Quota *values* (free/premium sends, inbox retention, attachment counts, premium 
 
 Issues and PRs are welcome. For questions about the hosted instance, reach out on Telegram: **[@daronelydev](https://t.me/daronelydev)**.
 
+## 👤 Author
+
+**Maksim Dupley (Дуплей Максим Игоревич)** — development, Russian localization, serverless support (Netlify / Vercel) and server-side error i18n.
+
+- ✉️ Email: [maksimqwe42@mail.ru](mailto:maksimqwe42@mail.ru)
+- 📱 Phone: [+7 915 048-02-49](tel:+79150480249)
+- 💬 Telegram: [@quadd4rv1n7](https://t.me/quadd4rv1n7)
+
 ## 📄 License
 
 [MIT](LICENSE) — do whatever you want, attribution appreciated.
