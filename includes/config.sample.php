@@ -18,7 +18,12 @@ function _env_int(string $key, int $fallback): int {
 }
 
 // ── Platform flag ────────────────────────────────────────
-define('SERVERLESS', getenv('SERVERLESS') !== false && getenv('SERVERLESS') !== '');
+// SERVERLESS can be set explicitly (netlify.toml / vercel.json); Vercel also
+// always injects VERCEL=1 into function runtime, so detect it as a fallback.
+define('SERVERLESS',
+    (getenv('SERVERLESS') !== false && getenv('SERVERLESS') !== '')
+    || (getenv('VERCEL') !== false && getenv('VERCEL') !== '')
+);
 
 // ── Database ─────────────────────────────────────────────
 // DB_DSN (serverless, e.g. PlanetScale) takes precedence over host+name.

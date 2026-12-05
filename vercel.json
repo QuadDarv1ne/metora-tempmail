@@ -34,7 +34,7 @@
       ]
     }
   ],
-  "buildEnv": {
+  "env": {
     "SERVERLESS": "true"
   }
 }

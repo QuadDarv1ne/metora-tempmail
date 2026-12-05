@@ -1,6 +1,10 @@
 <?php
 /** Minimal standalone helpers for CLI contexts (pipe, cron) — no sessions. */
 if (!defined('MAX_UPLOAD_BYTES')) exit('config missing');
+// Legacy config.php files (pre-serverless) don't define SERVERLESS.
+if (!defined('SERVERLESS')) {
+    define('SERVERLESS', false);
+}
 
 function cli_db(): PDO {
     static $pdo = null;
