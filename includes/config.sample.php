@@ -32,11 +32,11 @@ if ($dsn) {
     define('DB_DSN', $dsn);
 } else {
     define('DB_DSN', 'mysql:host=' . _env('DB_HOST', 'localhost')
-        . ';dbname=' . _env('DB_NAME', 'qvjdxmzt_tempmail')
+        . ';dbname=' . _env('DB_NAME', 'tempmail')
         . ';charset=' . _env('DB_CHARSET', 'utf8mb4'));
 }
-define('DB_USER', _env('DB_USER', 'qvjdxmzt_tempmail'));
-define('DB_PASS', _env('DB_PASS', 'Tm#2026190D3F8C'));
+define('DB_USER', _env('DB_USER', 'tempmail'));
+define('DB_PASS', _env('DB_PASS', 'change-me-db-password'));
 define('DB_CHARSET', _env('DB_CHARSET', 'utf8mb4'));
 
 // ── Domain / App ─────────────────────────────────────────
@@ -63,8 +63,8 @@ define('TTL_DAYS', _env_int('TTL_DAYS', 10));
 define('RESET_HOURS', _env_int('RESET_HOURS', 6));
 
 // ── Admin ────────────────────────────────────────────────
-define('ADMIN_EMAIL', _env('ADMIN_EMAIL', 'd@metora.ir'));
-define('ADMIN_SEED_PASSWORD', _env('ADMIN_SEED_PASSWORD', 'kingmayar'));
+define('ADMIN_EMAIL', _env('ADMIN_EMAIL', 'admin@metora.ir'));
+define('ADMIN_SEED_PASSWORD', _env('ADMIN_SEED_PASSWORD', 'change-me-admin-password'));
 define('SUPPORT_TELEGRAM', _env('SUPPORT_TELEGRAM', 'daronelydev'));
 define('SUPPORT_PHONE', _env('SUPPORT_PHONE', '09999960295'));
 
@@ -74,7 +74,9 @@ define('SESSION_NAME', _env('SESSION_NAME', 'TMSESS'));
 define('SESSION_LIFETIME', _env_int('SESSION_LIFETIME', 0));
 
 // ── Security ─────────────────────────────────────────────
-define('PEPPER', _env('PEPPER', 'mt#9f3$1x!Q'));
+// PEPPER is mixed into password hashes — set a long random string and never
+// change it after accounts exist (it would invalidate stored hashes).
+define('PEPPER', _env('PEPPER', 'change-this-to-a-long-random-string'));
 define('BCRYPT_COST', _env_int('BCRYPT_COST', 11));
 
 // ── State / Storage ──────────────────────────────────────
