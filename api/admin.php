@@ -111,7 +111,7 @@ if ($method === 'GET') {
             WHERE m.id = ?");
         $stmt->execute([$id]);
         $rows = $stmt->fetchAll();
-        if (!$rows) json_error('یافت نشد', 404);
+        if (!$rows) json_error('err_not_found', 404);
         $msg = $rows[0];
         unset($msg['att_id'], $msg['filename'], $msg['mime'], $msg['att_size']);
         $atts = array_map(function ($r) {
@@ -188,7 +188,7 @@ if ($method === 'GET') {
         json_out(['ok' => true, 'scheduled' => $stmt->fetchAll()]);
     }
 
-    json_error('unknown action', 422);
+    json_error('err_unknown_action', 422);
 }
 
 if ($method === 'POST') {
@@ -292,8 +292,8 @@ if ($method === 'POST') {
 
     if ($action === 'change_password') {
         $new = $in['password'] ?? '';
-        if (strlen($new) < 8) json_error('رمز جدید باید حداقل ۸ کاراکتر باشد');
-        if ($new === ADMIN_SEED_PASSWORD) json_error('رمز جدید نمی‌تواند رمز اولیه باشد');
+        if (strlen($new) < 8) json_error('err_password_too_short');
+        if ($new === ADMIN_SEED_PASSWORD) json_error('err_password_is_seed');
         $pdo->prepare("UPDATE accounts SET password_hash=? WHERE id=?")
             ->execute([password_hash($new . PEPPER, PASSWORD_BCRYPT, ['cost' => BCRYPT_COST]), $a['id']]);
         json_out(['ok' => true]);
@@ -304,7 +304,7 @@ if ($method === 'POST') {
         $pass = (string)($in['password'] ?? '');
         if (!valid_email($email) || !str_ends_with($email, '@' . MAIL_DOMAIN))
             json_error('ایمیل ادمین باید روی دامنه @' . MAIL_DOMAIN . ' باشد');
-        if (strlen($pass) < 8) json_error('رمز ادمین جدید باید حداقل ۸ کاراکتر باشد');
+        if (strlen($pass) < 8) json_error('err_new_admin_password_too_short');
         $stmt = $pdo->prepare("SELECT id FROM accounts WHERE email = ?");
         $stmt->execute([$email]);
         if ($existing = $stmt->fetch()) {
@@ -322,10 +322,10 @@ if ($method === 'POST') {
 
     if ($action === 'remove_admin') {
         $id = (int)($in['id'] ?? 0);
-        if ($id === (int)$a['id']) json_error('نمی‌توانید خودتان را از ادمینی خارج کنید');
+        if ($id === (int)$a['id']) json_error('err_admin_cant_demote');
         // refuse if this is the last admin
         $c = (int)$pdo->query("SELECT COUNT(*) c FROM accounts WHERE role='admin'")->fetch()['c'];
-        if ($c <= 1) json_error('حداقل یک ادمین باید بماند');
+        if ($c <= 1) json_error('err_min_one_admin');
         $pdo->prepare("UPDATE accounts SET role='user', is_premium=0 WHERE id=? AND role='admin'")->execute([$id]);
         json_out(['ok' => true]);
     }
@@ -335,7 +335,7 @@ if ($method === 'POST') {
         // that also carry other attachments). Messages left with zero
         // attachments stay as normal text mails.
         $kind = (string)($in['kind'] ?? '');
-        if (!isset(MIME_KINDS[$kind])) json_error('نوع نامعتبر است');
+        if (!isset(MIME_KINDS[$kind])) json_error('err_invalid_kind');
         $like = MIME_KINDS[$kind]['like'];
         $stmt = $pdo->prepare("SELECT id, file_path, size_bytes FROM attachments WHERE mime LIKE ?");
         $stmt->execute([$like]);
@@ -350,7 +350,7 @@ if ($method === 'POST') {
             $pdo->commit();
         } catch (Throwable $e) {
             $pdo->rollBack();
-            json_error('پاکسازی نیمه‌کاره — دوباره تلاش کنید', 500);
+            json_error('err_purge_incomplete', 500);
         }
         json_out(['ok' => true, 'deleted' => $n, 'bytes' => $bytes, 'mode' => 'attachments-only']);
     }
@@ -385,7 +385,7 @@ if ($method === 'POST') {
     if ($action === 'purge_ext') {
         // delete attachment files of a given extension from disk + their attachments rows
         $ext = strtolower(trim((string)($in['ext'] ?? '')));
-        if (!preg_match('/^[a-z0-9]{1,10}$/', $ext)) json_error('پسوند نامعتبر است');
+        if (!preg_match('/^[a-z0-9]{1,10}$/', $ext)) json_error('err_invalid_extension');
         $stmt = $pdo->prepare("SELECT id, file_path, size_bytes FROM attachments WHERE file_path LIKE ?");
         $stmt->execute(['%.' . $ext]);
         $n = 0; $bytes = 0;
@@ -417,8 +417,8 @@ if ($method === 'POST') {
                                WHERE r.id=? AND r.status='pending'");
         $stmt->execute([$id]);
         $req = $stmt->fetch();
-        if (!$req) json_error('درخواست یافت نشد یا قبلاً بررسی شده', 404);
-        if ($req['role'] === 'admin') json_error('ادمین‌ها نیاز به ارتقا ندارند');
+        if (!$req) json_error('err_request_not_found', 404);
+        if ($req['role'] === 'admin') json_error('err_admin_already_premium');
 
         if ($approve) {
             if ($req['kind'] === 'premium') {
@@ -440,7 +440,7 @@ if ($method === 'POST') {
     /* ── per-user quota overrides (independent of the request queue) ── */
     if ($action === 'set_overrides') {
         $id = (int)($in['id'] ?? 0);
-        if ($id === (int)$a['id']) json_error('برای خودتان override لازم نیست — ادمین هستید');
+        if ($id === (int)$a['id']) json_error('err_admin_no_override');
         $sets = []; $params = [];
         foreach (['override_send_limit', 'override_inbox_limit', 'override_att_limit'] as $col) {
             if (array_key_exists($col, $in)) {
@@ -456,7 +456,7 @@ if ($method === 'POST') {
         json_out(['ok' => true]);
     }
 
-    json_error('unknown action', 422);
+    json_error('err_unknown_action', 422);
 }
 
-json_error('method not allowed', 405);
+json_error('err_method_not_allowed', 405);

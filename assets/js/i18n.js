@@ -97,6 +97,7 @@ en: {
   rq_pending: 'pending', rq_approved: 'approved ✓', rq_rejected: 'rejected',
   /* misc */
   err_generic: 'Something went wrong — try again',
+  err_bad_response: 'Bad server response',
   loading: 'Loading…',
   /* v6.1: logo, pricing, ads, guide, badges, quotas, placeholders */
   ft_tele: 'Telegram: @daronelydev',
@@ -222,6 +223,7 @@ fa: {
   rq_submit: 'ارسال درخواست', rq_hist: 'درخواست‌های قبلی من',
   rq_pending: 'در انتظار', rq_approved: 'تأیید شد ✓', rq_rejected: 'رد شد',
   err_generic: 'خطایی رخ داد — دوباره تلاش کنید',
+  err_bad_response: 'خطای ارتباطی',
   loading: 'در حال بارگذاری…',
   ft_tele: 'تلگرام: @daronelydev',
   ft_phone: '۰۹۹۹۹۹۶۰۲۹۵',
@@ -346,6 +348,7 @@ ru: {
   rq_submit: 'Отправить запрос', rq_hist: 'Мои предыдущие запросы',
   rq_pending: 'в ожидании', rq_approved: 'одобрен ✓', rq_rejected: 'отклонён',
   err_generic: 'Что-то пошло не так — попробуйте ещё раз',
+  err_bad_response: 'Некорректный ответ сервера',
   loading: 'Загрузка…',
   ft_tele: 'Telegram: @daronelydev',
   ft_phone: '+98 999 996 0295',

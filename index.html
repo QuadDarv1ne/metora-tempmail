@@ -1015,9 +1015,12 @@ function toast(msg, bad) {
   clearTimeout(t._h); t._h = setTimeout(() => t.className = '', 3400);
 }
 async function api(url, opts) {
-  const r = await fetch(url, Object.assign({credentials:'same-origin'}, opts));
-  const j = await r.json().catch(() => ({ok:false, error:'پاسخ نامعتبر از سرور'}));
-  if (!r.ok && !j.error) j.error = 'خطا ' + r.status;
+  // сервер переводит сообщения об ошибках по X-Language (см. includes/errors.php)
+  const o = Object.assign({ credentials: 'same-origin' }, opts);
+  o.headers = Object.assign({ 'X-Language': (typeof LANG !== 'undefined' && LANG) || 'en' }, o.headers || {});
+  const r = await fetch(url, o);
+  const j = await r.json().catch(() => ({ ok: false, error: t('err_bad_response') }));
+  if (!r.ok && !j.error) j.error = t('err_generic') + ' (' + r.status + ')';
   return j;
 }
 const faNum = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
@@ -1253,7 +1256,7 @@ async function doAuth(){
   }
   const j = await api('/api/auth.php', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
   btn.disabled = false;
-  if (!j.ok) { $('authErr').textContent = j.error || 'خطا'; return; }
+  if (!j.ok) { $('authErr').textContent = j.error || t('err_generic'); return; }
   $('authModal').classList.remove('open');
   location.reload();
 }
@@ -1763,8 +1766,8 @@ async function doSend(){
   fd.append('to', to); fd.append('subject', subject); fd.append('body', body);
   for (const f of ATT_FILES) fd.append('attachments[]', f);
   const btn = $('sendBtn'); btn.disabled = true; btn.textContent = t('cp_sending');
-  const r = await fetch('/api/send.php', {method:'POST', credentials:'same-origin', body:fd});
-  const j = await r.json().catch(() => ({ok:false, error:'پاسخ نامعتبر'}));
+  const r = await fetch('/api/send.php', {method:'POST', credentials:'same-origin', headers:{'X-Language': LANG}, body:fd});
+  const j = await r.json().catch(() => ({ok:false, error:t('err_bad_response')}));
   btn.disabled = false; btn.textContent = t('cp_send');
   if (!j.ok) { toast(j.error || t('err_generic'), 1); return; }
   const sentMsg = t('t_sent', {to});

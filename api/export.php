@@ -11,7 +11,7 @@ $id = (int)($_GET['id'] ?? 0);
 $stmt = db()->prepare("SELECT * FROM messages WHERE id = ? AND account_id = ?");
 $stmt->execute([$id, $u['id']]);
 $m = $stmt->fetch();
-if (!$m) json_error('یافت نشد', 404);
+if (!$m) json_error('err_not_found', 404);
 
 $atts = db()->prepare("SELECT * FROM attachments WHERE message_id = ?");
 $atts->execute([$id]);

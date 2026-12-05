@@ -39,7 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'DELETE') {
         $pdo->prepare("DELETE FROM scheduled_messages WHERE id=?")->execute([$id]);
         json_out(['ok' => true]);
     }
-    json_error('زمان‌بندی یافت نشد یا قبلاً ارسال شده');
+    json_error('err_schedule_not_found');
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -49,25 +49,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $body = (string)($in['body'] ?? '');
     $send_at = trim($in['send_at'] ?? '');
 
-    if (!valid_email($to)) json_error('آدرس گیرنده نامعتبر است');
-    if ($to === $u['email']) json_error('نمی‌توانید به خودتان ایمیل بزنید');
-    if (mb_strlen($subject) > 500) json_error('موضوع خیلی طولانی است');
-    if (mb_strlen($body) > 100000) json_error('متن ایمیل خیلی طولانی است');
+    if (!valid_email($to)) json_error('err_invalid_recipient');
+    if ($to === $u['email']) json_error('err_cant_send_self');
+    if (mb_strlen($subject) > 500) json_error('err_subject_too_long');
+    if (mb_strlen($body) > 100000) json_error('err_body_too_long');
 
     // validate send_at (Y-m-d H:i) — must be in the future and within 90 days
     $dt = DateTime::createFromFormat('Y-m-d H:i', $send_at);
-    if (!$dt) json_error('قالب زمان نامعتبر است (مثال: 2026-11-17 09:30)');
+    if (!$dt) json_error('err_invalid_date_format');
     $tehranNow = new DateTime('now', new DateTimeZone('Asia/Tehran'));
-    if ($dt <= $tehranNow) json_error('زمان ارسال باید در آینده باشد');
-    if ($dt > (clone $tehranNow)->modify('+90 days')) json_error('زمان ارسال حداکثر می‌تواند ۹۰ روز بعد باشد');
+    if ($dt <= $tehranNow) json_error('err_schedule_future');
+    if ($dt > (clone $tehranNow)->modify('+90 days')) json_error('err_schedule_too_far');
 
     /* ── ATOMIC limits: hold a per-account lock while we count+insert,
           so two parallel requests can never bypass the daily/5-pending caps.
-          6th pending is now REJECTED (never silently drops the oldest). ── */
-    $lockKey = 'tm_sched_' . (int)$u['id'];
-    $lock = $pdo->prepare("SELECT GET_LOCK(?, 5) AS l");
-    $lock->execute([$lockKey]);
-    if ((int)$lock->fetch()['l'] !== 1) json_error('درخواست هم‌زمان زیاد — دوباره تلاش کنید', 429);
+          6th pending is now REJECTED (never silently drops the oldest).
+          Serverless: SELECT … FOR UPDATE (no GET_LOCK on PlanetScale). ── */
+    if (SERVERLESS) {
+        $pdo->beginTransaction();
+        $pdo->prepare("SELECT id FROM accounts WHERE id = ? FOR UPDATE")->execute([$u['id']]);
+        $lockKey = null;
+    } else {
+        $lockKey = 'tm_sched_' . (int)$u['id'];
+        $lock = $pdo->prepare("SELECT GET_LOCK(?, 5) AS l");
+        $lock->execute([$lockKey]);
+        if ((int)$lock->fetch()['l'] !== 1) json_error('err_concurrent_request', 429);
+    }
 
     try {
         // rule: only one scheduled message per calendar day (Tehran)
@@ -75,7 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                WHERE account_id = ? AND status = 'pending' AND DATE(send_at) = ?");
         $stmt->execute([$u['id'], $dt->format('Y-m-d')]);
         if ((int)$stmt->fetch()['c'] > 0) {
-            json_error('برای این روز قبلاً یک ایمیل زمان‌بندی کرده‌اید؛ هر روز فقط یک ایمیل زمان‌بندی‌شده مجاز است');
+            json_error('err_one_schedule_per_day');
         }
 
         // rule: max 5 pending — REJECT the 6th instead of silently deleting the oldest
@@ -83,7 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                WHERE account_id = ? AND status = 'pending'");
         $stmt->execute([$u['id']]);
         if ((int)$stmt->fetch()['c'] >= 5) {
-            json_error('حداکثر ۵ ایمیل زمان‌بندی‌شده‌ی در انتظار دارید. اول یکی را لغو کنید بعد دوباره تلاش کنید.');
+            json_error('err_max_pending_schedules');
         }
 
         // attachments: max 1 file, each <= 1 MB (data URI)
@@ -92,19 +99,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $att = $in['attachment'];
             if (preg_match('#^data:([^;]+);base64,(.+)$#s', $att['data'] ?? '', $m)) {
                 $data = base64_decode($m[2]);
-                if ($data === false || strlen($data) < 16) json_error('فایل پیوست نامعتبر است');
-                if (strlen($data) > 1048576) json_error('حجم پیوست ایمیل زمان‌بندی‌شده حداکثر ۱ مگابایت است');
+                if ($data === false || strlen($data) < 16) json_error('err_invalid_attachment');
+                if (strlen($data) > 1048576) json_error('err_sched_att_max');
                 $dir = STORAGE_DIR . '/sched';
                 if (!is_dir($dir)) @mkdir($dir, 0750, true);
                 $name = preg_replace('/[^\w.\- ]/u', '_', mb_substr($att['name'] ?: 'file', 0, 80));
                 $rel = 'sched/' . bin2hex(random_bytes(12)) . '-' . $name;
-                if (file_put_contents(STORAGE_DIR . '/' . $rel, $data) === false) json_error('ذخیره پیوست ناموفق بود');
+                if (file_put_contents(STORAGE_DIR . '/' . $rel, $data) === false) json_error('err_attachment_save_failed');
                 $finfo = new finfo(FILEINFO_MIME_TYPE);
                 $attJson = json_encode([['name' => $att['name'], 'path' => $rel,
                                          'mime' => $finfo->buffer($data) ?: 'application/octet-stream',
                                          'size' => strlen($data)]]);
             } else {
-                json_error('قالب پیوست نامعتبر است');
+                json_error('err_invalid_attachment_format');
             }
         }
 
@@ -113,10 +120,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                        VALUES (?,?,?,?,?,?)")
             ->execute([$u['id'], $to, $subject, $body, $attJson, $dt->format('Y-m-d H:i:s')]);
     } finally {
-        $pdo->query("SELECT RELEASE_LOCK('$lockKey')");
+        if (SERVERLESS) { $pdo->commit(); }
+        else { $pdo->query("SELECT RELEASE_LOCK('$lockKey')"); }
     }
 
     json_out(['ok' => true, 'send_at' => $dt->format('Y-m-d H:i:s')]);
 }
 
-json_error('method not allowed', 405);
+json_error('err_method_not_allowed', 405);

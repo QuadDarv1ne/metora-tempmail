@@ -4,8 +4,7 @@ require_once __DIR__ . '/config.php';
 function db(): PDO {
     static $pdo = null;
     if ($pdo === null) {
-        $dsn = 'mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=' . DB_CHARSET;
-        $pdo = new PDO($dsn, DB_USER, DB_PASS, [
+        $pdo = new PDO(DB_DSN, DB_USER, DB_PASS, [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
@@ -98,6 +97,26 @@ function db_install(): void {
       INDEX idx_status_send (status, send_at),
       INDEX idx_acc (account_id),
       FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+    // ── serverless: DB-backed sessions (no filesystem on Netlify/Vercel) ──
+    $pdo->exec("
+    CREATE TABLE IF NOT EXISTS sessions (
+      id VARCHAR(128) PRIMARY KEY,
+      data MEDIUMTEXT,
+      account_id INT UNSIGNED NULL,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      INDEX idx_updated (updated_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+    // ── serverless: DB-backed rate limiting (replaces sys_get_temp_dir files) ──
+    $pdo->exec("
+    CREATE TABLE IF NOT EXISTS rate_limits (
+      bucket VARCHAR(255) NOT NULL,
+      count INT UNSIGNED NOT NULL DEFAULT 0,
+      first_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (bucket)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 
     // seed settings (editable from admin panel; config constants are fallback defaults)
@@ -206,4 +225,22 @@ function db_migrate(): void {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
     // housekeeping: expire stale QR tokens (kept 24h for audit)
     try { $pdo->exec("DELETE FROM qr_tokens WHERE expires_at < (NOW() - INTERVAL 1 DAY)"); } catch (Throwable $e) {}
+
+    // ── v6.3 serverless: DB-backed sessions + rate limits (idempotent) ──
+    $pdo->exec("
+    CREATE TABLE IF NOT EXISTS sessions (
+      id VARCHAR(128) PRIMARY KEY,
+      data MEDIUMTEXT,
+      account_id INT UNSIGNED NULL,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      INDEX idx_updated (updated_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $pdo->exec("
+    CREATE TABLE IF NOT EXISTS rate_limits (
+      bucket VARCHAR(255) NOT NULL,
+      count INT UNSIGNED NOT NULL DEFAULT 0,
+      first_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (bucket)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 }

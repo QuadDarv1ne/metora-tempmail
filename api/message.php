@@ -6,7 +6,7 @@ $id = (int)($_GET['id'] ?? 0);
 $stmt = db()->prepare("SELECT * FROM messages WHERE id = ? AND account_id = ?");
 $stmt->execute([$id, $u['id']]);
 $m = $stmt->fetch();
-if (!$m) json_error('پیام یافت نشد', 404);
+if (!$m) json_error('err_message_not_found', 404);
 
 // mark read (inbox only) — unless peek=1 (OTP auto-detection must not mark read)
 $peek = isset($_GET['peek']);

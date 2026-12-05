@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/errors.php';   // json_error() + серверный перевод сообщений
 
 function json_out($data, int $code = 200): void {
     http_response_code($code);
@@ -8,12 +9,40 @@ function json_out($data, int $code = 200): void {
     exit;
 }
 
-function json_error(string $msg, int $code = 400): void {
-    json_out(['ok' => false, 'error' => $msg], $code);
-}
-
 function session_boot(): void {
     if (session_status() === PHP_SESSION_ACTIVE) return;
+
+    if (SERVERLESS) {
+        // DB-backed session handler — filesystem is ephemeral on serverless
+        session_set_save_handler(
+            function() { return true; },                          // open
+            function() { return true; },                          // close
+            function($id) {
+                $stmt = db()->prepare("SELECT data FROM sessions WHERE id = ? AND updated_at > (NOW() - INTERVAL 1 DAY)");
+                $stmt->execute([$id]);
+                $r = $stmt->fetch();
+                return $r ? (string)$r['data'] : '';
+            },
+            function($id, $data) {
+                $aid = $_SESSION['account_id'] ?? null;
+                db()->prepare("INSERT INTO sessions (id, data, account_id, updated_at)
+                               VALUES (?,?,?,NOW())
+                               ON DUPLICATE KEY UPDATE data = VALUES(data), account_id = VALUES(account_id), updated_at = NOW()")
+                    ->execute([$id, $data, $aid]);
+                return true;
+            },
+            function($id) {
+                db()->prepare("DELETE FROM sessions WHERE id = ?")->execute([$id]);
+                return true;
+            },
+            function($maxlifetime) {
+                db()->exec("DELETE FROM sessions WHERE updated_at < (NOW() - INTERVAL 1 DAY)");
+                return true;
+            }
+        );
+        session_register_shutdown();
+    }
+
     session_name(SESSION_NAME);
     session_set_cookie_params([
         'lifetime' => SESSION_LIFETIME,
@@ -117,15 +146,11 @@ function att_limit(array $u): int {
         : (int)get_setting('att_limit_free', ATTACH_LIMIT_FREE);
 }
 
-/* ── language: session value → account preference → default ── */
+/* ── language: session value → account preference → default ──
+   current_lang() живёт в errors.php (X-Language → session → Accept-Language → 'en'). */
 const SUPPORTED_LANGS = ['en' => 'ltr', 'fa' => 'rtl', 'ru' => 'ltr'];
 function normalize_lang(?string $l): string {
     return isset(SUPPORTED_LANGS[$l]) ? $l : 'en';
-}
-function current_lang(): string {
-    if (session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['lang']))
-        return normalize_lang($_SESSION['lang']);
-    return 'en';
 }
 
 /* ── CSRF token (double-submit cookie pattern, no storage needed) ── */
@@ -139,7 +164,7 @@ function csrf_check(): void {
     session_boot();
     $sent = $_SERVER['HTTP_X_CSRF'] ?? '';
     if (empty($_SESSION['csrf']) || !hash_equals($_SESSION['csrf'], $sent)) {
-        json_error('نشست شما منقضی شده — صفحه را رفرش کنید', 403);
+        json_error('err_session_expired', 403);
     }
 }
 
@@ -150,6 +175,21 @@ function quota_display(int $limit): ?int {
 
 /** store an uploaded file in STORAGE_DIR, return relative path */
 function store_attachment(array $file): array {
+    if (SERVERLESS) {
+        // On serverless, move_uploaded_file is unreliable; use /tmp + DB blob.
+        $tmp = $file['tmp_name'] ?? '';
+        if ($tmp === '' || !file_exists($tmp)) throw new RuntimeException('invalid upload');
+        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) throw new RuntimeException('upload error ' . $file['error']);
+        if ($file['size'] > MAX_UPLOAD_BYTES) throw new RuntimeException('file too large');
+        $name = preg_replace('/[^\w.\- ]/u', '_', $file['name'] ?: 'file');
+        $rel = 'att/' . bin2hex(random_bytes(12)) . '-' . $name;
+        $dir = STORAGE_DIR . '/att';
+        if (!is_dir($dir)) @mkdir($dir, 0750, true);
+        // On serverless, /tmp is writable — copy there, DB blob is the source of truth
+        if (!copy($tmp, STORAGE_DIR . '/' . $rel)) throw new RuntimeException('store failed');
+        return [$name, $rel, (int)$file['size']];
+    }
+
     if (!is_uploaded_file($file['tmp_name'] ?? '')) throw new RuntimeException('invalid upload');
     if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) throw new RuntimeException('upload error ' . $file['error']);
     if ($file['size'] > MAX_UPLOAD_BYTES) throw new RuntimeException('file too large');

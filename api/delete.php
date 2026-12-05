@@ -16,4 +16,4 @@ if ($method === 'DELETE') {
     json_out(['ok' => true]);
 }
 
-json_error('method not allowed', 405);
+json_error('err_method_not_allowed', 405);

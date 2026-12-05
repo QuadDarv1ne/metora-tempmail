@@ -659,7 +659,10 @@ async function api(url, opts){
   if (opts && opts.method === 'POST') {
     opts.headers = Object.assign({'Content-Type':'application/json'}, opts.headers||{}, {'X-CSRF': (window.CSRF||'')});
   }
-  const r = await fetch(url, Object.assign({credentials:'same-origin'}, opts));
+  // сервер переводит сообщения об ошибках по X-Language (см. includes/errors.php)
+  opts = Object.assign({credentials:'same-origin'}, opts);
+  opts.headers = Object.assign({'X-Language': (typeof ALANG !== 'undefined' && ALANG) || 'en'}, opts.headers||{});
+  const r = await fetch(url, opts);
   const j = await r.json().catch(()=>({ok:false,error:at('err_invalid')}));
   if (!r.ok && !j.error) j.error = 'HTTP '+r.status;
   return j;

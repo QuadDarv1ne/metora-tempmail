@@ -171,16 +171,47 @@ Replace `index.html`, `admin/index.html`, `assets/js/i18n.js`, everything under 
 
 ---
 
+## ☁️ Serverless deployment (Netlify / Vercel)
+
+Metora is designed for cPanel, but the codebase is adapted for serverless platforms via the `netlify` and `vercel` branches. Key differences from cPanel:
+
+- **Config** — read from environment variables (`DB_DSN`, `DB_USER`, `DB_PASS`, `MAIL_DOMAIN`, etc.) instead of `config.php`. See `.env.example` for the full list.
+- **Database** — use an external MySQL-compatible serverless DB ([PlanetScale](https://planetscale.com), [Turso](https://turso.tech), [Aiven](https://aiven.io)). `GET_LOCK` is replaced with `SELECT … FOR UPDATE` transactions (PlanetScale/Vitess doesn't support named locks).
+- **Sessions** — stored in a `sessions` table (DB-backed) instead of the filesystem.
+- **Rate limiting** — stored in a `rate_limits` table instead of `sys_get_temp_dir()` files.
+- **Cron** — serverless platforms don't support cron natively. Use an external service ([cron-job.org](https://cron-job.org), [EasyCron](https://www.easycron.com)) or Netlify/Vercel Scheduled Functions to hit the `cron/*.php` endpoints.
+- **Attachments** — stored in `/tmp` (ephemeral). For persistent storage, use an S3-compatible bucket (not included in these branches).
+
+### Netlify (branch `netlify`)
+
+1. **Database** — create a PlanetScale/Turso DB, note the connection string.
+2. **Environment variables** (Site settings → Environment variables): `DB_DSN`, `DB_USER`, `DB_PASS`, `MAIL_DOMAIN`, `APP_URL`, `APP_DOMAIN`, `PEPPER`, `ADMIN_EMAIL`, `ADMIN_SEED_PASSWORD`, `CATCHALL_USER`, `CATCHALL_PASS`, `SERVERLESS=true`.
+3. **Backend** — Netlify doesn't run PHP natively. Set `API_BACKEND_URL` to point to a PHP host (cPanel, Vercel PHP runtime, or a separate PHP server) that serves the `api/` directory. The `netlify/functions/api.js` function proxies `/api/*` requests to it.
+4. **Frontend** — `index.html`, `admin/index.html`, and `assets/` are served as static files by Netlify.
+5. **Security headers & redirects** — configured via `netlify.toml`, `_headers`, and `_redirects` (replaces `.htaccess`).
+6. **Schema** — run `php setup.php` on the backend host once (or apply the SQL schema manually), then delete `setup.php`.
+
+### Vercel (branch `vercel`)
+
+1. Same database and environment variables as Netlify.
+2. `vercel.json` configures the PHP runtime (via [Vercel PHP runtime](https://github.com/vercel-community/php)) — no external backend needed, Vercel runs PHP directly as serverless functions.
+3. Schema setup: run `php setup.php` locally with the production `DB_DSN` to create tables, or use the `buildCommand` in `vercel.json` to run it during deploy.
+
+---
+
 ## ⚙️ Configuration reference
 
-All settings live in `includes/config.php`. The important ones:
+All settings live in `includes/config.php` (cPanel) or environment variables (serverless — see `.env.example`). The important ones:
 
-| Constant | Meaning |
+| Constant / Env var | Meaning |
 |---|---|
 | `MAIL_DOMAIN` | The domain addresses live on (`metora.ir` in production) |
-| `IMAP_HOST` / `IMAP_USER` / `IMAP_PASS` | The catch-all mailbox credentials |
+| `DB_DSN` | MySQL connection string (serverless) — `mysql:host=…;dbname=…;charset=utf8mb4` |
+| `CATCHALL_USER` / `CATCHALL_PASS` | The catch-all mailbox credentials |
 | `RESET_HOURS` | Inbox wipe interval (default 6) |
 | `MAX_UPLOAD_MB` | Per-attachment cap (default 2) |
+| `PEPPER` | Extra static secret for password hashing — **CHANGE THIS** |
+| `SERVERLESS` | Set to `true` on Netlify/Vercel (enables DB sessions, DB rate-limit, `/tmp` storage) |
 | Seed admin | Created by `setup.php`; change its password immediately |
 
 Quota *values* (free/premium sends, inbox retention, attachment counts, premium price) are editable at runtime from **Admin → Settings** — no code edits needed. Per-user overrides take precedence over plan values.
@@ -191,9 +222,9 @@ Quota *values* (free/premium sends, inbox retention, attachment counts, premium 
 
 - **CSRF**: every mutating API call requires the double-submit token (`X-CSRF` header).
 - **Rate limiting**: 10 failed logins per email+IP → 15-minute lockout; 20 registrations/hour/IP; minimum 8-char alphanumeric passwords.
-- **Quota races**: sends and scheduling run inside per-account MySQL `GET_LOCK`, so concurrent requests can't double-spend quota.
-- **File safety**: attachments stored outside the webroot-served path with random names, MIME sniffed with `finfo`, aggregate caps enforced.
-- **Headers**: `CSP`, `X-Frame-Options`, `X-Content-Type-Options` etc. shipped via `.htaccess`.
+- **Quota races**: sends and scheduling run inside per-account locks — `GET_LOCK` on cPanel, `SELECT … FOR UPDATE` transactions on serverless (PlanetScale/Vitess) — so concurrent requests can't double-spend quota.
+- **File safety**: attachments stored outside the webroot-served path with random names, MIME sniffed with `finfo`, aggregate caps enforced. On serverless, `/tmp` is used (ephemeral).
+- **Headers**: `CSP`, `X-Frame-Options`, `X-Content-Type-Options` etc. shipped via `.htaccess` (cPanel) or `_headers`/`netlify.toml` (Netlify) or `vercel.json` (Vercel).
 - **QR logins**: 64-hex single-use tokens with a 10-minute TTL, deleted on first use.
 
 ---

@@ -1,0 +1,8 @@
+# Netlify _redirects — API → serverless function, защита приватных директорий
+/api/*    /.netlify/functions/api/:splat    200
+/includes/*   /404   404
+/storage/*    /404   404
+/state/*      /404   404
+/cron/*       /404   404
+/pipe/*       /404   404
+/*        /index.html   200

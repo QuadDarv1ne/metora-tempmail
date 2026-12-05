@@ -2,7 +2,7 @@
 /** Persist the UI language into the session (and account when logged in). */
 require_once __DIR__ . '/../includes/helpers.php';
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_error('method not allowed', 405);
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_error('err_method_not_allowed', 405);
 $in = json_decode(file_get_contents('php://input'), true) ?: [];
 $lang = normalize_lang($in['lang'] ?? null);
 

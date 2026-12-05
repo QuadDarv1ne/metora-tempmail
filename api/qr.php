@@ -8,7 +8,7 @@ require_once __DIR__ . '/../includes/helpers.php';
 
 $u = require_user();
 
-if ($_SERVER['REQUEST_METHOD'] !== 'GET') json_error('method not allowed', 405);
+if ($_SERVER['REQUEST_METHOD'] !== 'GET') json_error('err_method_not_allowed', 405);
 
 /* ensure v6 tables exist even if setup/migration has not been re-run */
 try {

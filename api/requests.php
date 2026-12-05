@@ -50,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'DELETE') {
         $pdo->prepare("DELETE FROM resource_requests WHERE id=?")->execute([$id]);
         json_out(['ok' => true]);
     }
-    json_error('درخواست یافت نشد یا قبلاً بررسی شده');
+    json_error('err_request_not_found');
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -60,27 +60,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $reason = trim((string)($in['reason'] ?? ''));
 
     if (!in_array($kind, ['send', 'inbox', 'att', 'premium'], true))
-        json_error('نوع درخواست نامعتبر است');
+        json_error('err_request_type_invalid');
     if ($kind !== 'premium' && ($amount < 1 || $amount > 100000))
-        json_error('مقدار درخواست باید بین ۱ تا ۱۰۰۰۰۰ باشد');
-    if (mb_strlen($reason) < 10) json_error('دلیل درخواست را کامل‌تر بنویس (حداقل ۱۰ کاراکتر) — درخواست‌های بی‌دلیل رد می‌شوند');
-    if (mb_strlen($reason) > 2000) json_error('دلیل درخواست خیلی طولانی است');
+        json_error('err_request_value_range');
+    if (mb_strlen($reason) < 10) json_error('err_reason_too_short');
+    if (mb_strlen($reason) > 2000) json_error('err_reason_too_long');
 
     // throttle: max 1 pending of each kind, max 3 pending total, max 5/day
     $stmt = $pdo->prepare("SELECT COUNT(*) c FROM resource_requests
                            WHERE account_id=? AND status='pending' AND kind=?");
     $stmt->execute([$u['id'], $kind]);
-    if ((int)$stmt->fetch()['c'] > 0) json_error('برای این نوع درخواست، یک درخواست در انتظار بررسی دارید');
+    if ((int)$stmt->fetch()['c'] > 0) json_error('err_request_pending');
 
     $stmt = $pdo->prepare("SELECT COUNT(*) c FROM resource_requests
                            WHERE account_id=? AND status='pending'");
     $stmt->execute([$u['id']]);
-    if ((int)$stmt->fetch()['c'] >= 3) json_error('حداکثر ۳ درخواست در انتظار — تا بررسی شدن صبر کنید');
+    if ((int)$stmt->fetch()['c'] >= 3) json_error('err_max_pending_requests_3');
 
     $stmt = $pdo->prepare("SELECT COUNT(*) c FROM resource_requests
                            WHERE account_id=? AND created_at > NOW() - INTERVAL 1 DAY");
     $stmt->execute([$u['id']]);
-    if ((int)$stmt->fetch()['c'] >= 5) json_error('حداکثر ۵ درخواست در روز — فردا دوباره تلاش کنید');
+    if ((int)$stmt->fetch()['c'] >= 5) json_error('err_max_daily_requests');
 
     $pdo->prepare("INSERT INTO resource_requests (account_id, kind, amount, reason)
                    VALUES (?,?,?,?)")
@@ -89,4 +89,4 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     json_out(['ok' => true]);
 }
 
-json_error('method not allowed', 405);
+json_error('err_method_not_allowed', 405);

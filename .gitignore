@@ -7,3 +7,11 @@ state/*
 error_log
 *.log
 .DS_Store
+
+# serverless: local env files (never commit real credentials)
+.env
+.env.local
+.env.*.local
+
+# Netlify
+.netlify
