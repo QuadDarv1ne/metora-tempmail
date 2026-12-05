@@ -74,8 +74,12 @@ try {
     $mail = ['from' => $u['email'], 'to' => $to, 'subject' => $subject, 'body' => $body];
     $res = send_mail($mail, $attachments);
     if (!$res['ok']) {
-        // release the reserved slot — the mail never left the server
-        $pdo->prepare("DELETE FROM send_log WHERE account_id=? AND cycle_id=? AND id=LAST_INSERT_ID()")->execute([$u['id'], $cycle]);
+        // release the reserved slot — the mail never left the server.
+        // In the serverless transaction the INSERT is rolled back anyway;
+        // the explicit DELETE is only meaningful on the cPanel path.
+        if (!SERVERLESS) {
+            $pdo->prepare("DELETE FROM send_log WHERE account_id=? AND cycle_id=? AND id=LAST_INSERT_ID()")->execute([$u['id'], $cycle]);
+        }
         if (SERVERLESS) { $pdo->rollBack(); }
         else { $pdo->query("SELECT RELEASE_LOCK('$lockKey')"); }
         json_error('err_send_failed', 500, ['msg' => $res['error'] . ($res['detail'] ? ' — ' . $res['detail'] : '')]);
@@ -83,8 +87,10 @@ try {
 
     save_sent_copy((int)$u['id'], $mail, $attachments);
 } finally {
-    if (SERVERLESS) { $pdo->commit(); }
-    else { $pdo->query("SELECT RELEASE_LOCK('$lockKey')"); }
+    // commit/rollback only if the transaction is still active
+    // (json_error() exits after a rollback, so guard against "no active transaction")
+    if (SERVERLESS && $pdo->inTransaction()) { $pdo->commit(); }
+    if (!SERVERLESS) { $pdo->query("SELECT RELEASE_LOCK('$lockKey')"); }
 }
 
 json_out(['ok' => true, 'sent_to' => $to,

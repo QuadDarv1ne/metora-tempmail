@@ -4,7 +4,9 @@
  * Creates tables, seeds the admin account, creates storage/state dirs.
  * On serverless, run via CLI or a deploy hook (filesystem is ephemeral).
  */
-require_once __DIR__ . '/includes/config.php';
+require_once file_exists(__DIR__ . '/includes/config.php')
+    ? __DIR__ . '/includes/config.php'
+    : __DIR__ . '/includes/config.sample.php';
 require_once __DIR__ . '/includes/db.php';
 
 header('Content-Type: text/plain; charset=utf-8');
