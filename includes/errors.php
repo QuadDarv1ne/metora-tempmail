@@ -102,21 +102,23 @@ function current_lang(): string {
     static $cached = null;
     if ($cached !== null) return $cached;
 
+    $supported = ['en' => 1, 'fa' => 1, 'ru' => 1];   // независим от SUPPORTED_LANGS в helpers.php
+
     // 1. explicit preference sent by the SPA with every request
     $explicit = strtolower(trim((string)($_SERVER['HTTP_X_LANGUAGE'] ?? '')));
-    if (isset(SUPPORTED_LANGS[$explicit])) return $cached = $explicit;
+    if (isset($supported[$explicit])) return $cached = $explicit;
 
     // 2. session language (persisted by api/lang.php, also set at login/register)
     if (session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['lang'])) {
         $l = strtolower((string)$_SESSION['lang']);
-        if (isset(SUPPORTED_LANGS[$l])) return $cached = $l;
+        if (isset($supported[$l])) return $cached = $l;
     }
 
     // 3. browser Accept-Language, e.g. "ru-RU,ru;q=0.9,en;q=0.8"
     foreach (explode(',', (string)($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? '')) as $part) {
         if (preg_match('/^\s*([a-z]{2})/i', $part, $m)) {
             $l = strtolower($m[1]);
-            if (isset(SUPPORTED_LANGS[$l])) return $cached = $l;
+            if (isset($supported[$l])) return $cached = $l;
         }
     }
 

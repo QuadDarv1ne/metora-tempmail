@@ -11,7 +11,7 @@
 ![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-3CF2D3?style=for-the-badge)
 
-🌐 **[English](README.md)** · **[Русский](README.ru.md)** · **فارسی**
+🌐 **[Русский](README.md)** · **[English](README_EN.md)** · **فارسی**
 
 *سرویس کامل ایمیل موقت روی هاست اشتراکی cPanel معمولی — بدون سرور اختصاصی، بدون سرویس ابری، بدون فریم‌ورک.*
 
