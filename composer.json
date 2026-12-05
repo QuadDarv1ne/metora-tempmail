@@ -1,0 +1,13 @@
+{
+  "require": {
+    "php": ">=8.1",
+    "ext-pdo": "*",
+    "ext-mbstring": "*",
+    "ext-json": "*"
+  },
+  "extra": {
+    "vercel": {
+      "runtime": "vercel-php@0.7.3"
+    }
+  }
+}

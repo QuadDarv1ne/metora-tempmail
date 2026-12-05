@@ -194,8 +194,10 @@ Metora is designed for cPanel, but the codebase is adapted for serverless platfo
 ### Vercel (branch `vercel`)
 
 1. Same database and environment variables as Netlify.
-2. `vercel.json` configures the PHP runtime (via [Vercel PHP runtime](https://github.com/vercel-community/php)) — no external backend needed, Vercel runs PHP directly as serverless functions.
-3. Schema setup: run `php setup.php` locally with the production `DB_DSN` to create tables, or use the `buildCommand` in `vercel.json` to run it during deploy.
+2. `vercel.json` configures the [Vercel PHP runtime](https://github.com/vercel-community/php) (`vercel-php@0.7.3`) — no external backend needed, Vercel runs PHP directly as serverless functions. `composer.json` declares the PHP extensions required (PDO, mbstring, json).
+3. Security headers and private-directory protection are configured via `routes` and `headers` in `vercel.json` (replaces `.htaccess`).
+4. Schema setup: run `php setup.php` locally with the production `DB_DSN` to create tables, or use the `buildCommand` in `vercel.json` to run it during deploy.
+5. Cron: use [Vercel Cron Jobs](https://vercel.com/docs/cron-jobs) or an external service (cron-job.org) to hit the `cron/*.php` endpoints.
 
 ---
 

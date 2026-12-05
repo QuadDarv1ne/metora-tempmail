@@ -118,7 +118,7 @@ if ($action === 'login') {
         $a = rl_fail('login:' . $email);
         $b = rl_fail('login:ip:' . $ip);
         $left = min($a['left'], $b['left']);
-        json_error('ایمیل یا رمز عبور اشتباه است' . ($left <= 3 ? " — $left تلاش باقی مانده" : ''), 401);
+        json_error($left <= 3 ? 'err_login_failed_attempts' : 'err_login_failed', 401, ['left' => $left]);
     }
     rl_ok('login:' . $email); rl_ok('login:ip:' . $ip);
 
