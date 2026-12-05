@@ -120,7 +120,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                        VALUES (?,?,?,?,?,?)")
             ->execute([$u['id'], $to, $subject, $body, $attJson, $dt->format('Y-m-d H:i:s')]);
     } finally {
-        if (SERVERLESS) { $pdo->commit(); }
+        // commit only if the transaction is still active
+        // (json_error() exits, so on early validation failure there is nothing to commit)
+        if (SERVERLESS) { if ($pdo->inTransaction()) $pdo->commit(); }
         else { $pdo->query("SELECT RELEASE_LOCK('$lockKey')"); }
     }
 

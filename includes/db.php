@@ -1,5 +1,11 @@
 <?php
-require_once __DIR__ . '/config.php';
+// config.php is user-local (cPanel) and never committed; on serverless it
+// doesn't exist — fall back to config.sample.php, which reads env vars.
+if (file_exists(__DIR__ . '/config.php')) {
+    require_once __DIR__ . '/config.php';
+} else {
+    require_once __DIR__ . '/config.sample.php';
+}
 
 function db(): PDO {
     static $pdo = null;

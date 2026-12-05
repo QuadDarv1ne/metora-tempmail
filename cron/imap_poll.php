@@ -17,7 +17,10 @@
  */
 
 $home = __DIR__ . '/..';
-require_once $home . '/includes/config.php';
+// config.php (cPanel) may be absent on serverless — sample reads env vars
+require_once file_exists($home . '/includes/config.php')
+    ? $home . '/includes/config.php'
+    : $home . '/includes/config.sample.php';
 require_once $home . '/includes/db.php';
 require_once $home . '/includes/mail_parser.php';
 
