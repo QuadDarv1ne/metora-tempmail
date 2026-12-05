@@ -913,7 +913,7 @@ footer a:hover{color:var(--acc)}
       <div class="msglist" id="msgList"></div>
     </div>
     <div class="glass readpane" id="readPane">
-      <div class="empty"><span class="big">✉️</span><span data-i18n="empty_pick">No email selected.<br>Open one from the list, or hit “New email”.</span></div>
+      <div class="empty"><span class="big">✉️</span><span data-i18n="empty_pick">No email selected.<br>Open one from the list, or hit "New email".</span></div>
     </div>
   </div>
 
@@ -1643,7 +1643,7 @@ async function loadSched(){
   $('cntSched').textContent = SCHED.length ? faNum(SCHED.length) : '';
   const list = $('msgList');
   if (!SCHED.length) {
-    list.innerHTML = '<div class="empty"><span class="big">⏰</span>' + (LANG==='fa'?'هیچ ایمیل زمان‌بندی‌شده‌ای نداری.<br>تو فرم «ایمیل جدید» گزینه‌ی زمان‌بندی رو روشن کن.':LANG==='ru'?'Нет отложенных писем.<br>Включите «Отложенная отправка» в форме нового письма.':'No scheduled emails yet.<br>Flip on “Scheduled sending” in the compose form.') + '</div>';
+    list.innerHTML = '<div class="empty"><span class="big">⏰</span>' + (LANG==='fa'?'هیچ ایمیل زمان‌بندی‌شده‌ای نداری.<br>تو فرم "ایمیل جدید" گزینه‌ی زمان‌بندی رو روشن کن.':LANG==='ru'?'Нет отложенных писем.<br>Включите "Отложенная отправка" в форме нового письма.':'No scheduled emails yet.<br>Flip on "Scheduled sending" in the compose form.') + '</div>';
     return;
   }
   list.innerHTML = `<div style="display:grid;gap:10px">` + SCHED.map(m => `

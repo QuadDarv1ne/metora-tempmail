@@ -29,7 +29,7 @@ Most temp-mail services are **read-only toys**: you can receive mail, but try *r
 | **Send** email to any address | ❌ | ✅ |
 | Attachments (send **and** receive, up to 2 MB) | ❌ | ✅ |
 | **Automatic OTP / verification-code extraction** | ❌ | ✅ |
-| Scheduled sending (“send this in 2 hours”) | ❌ | ✅ |
+| Scheduled sending ("send this in 2 hours") | ❌ | ✅ |
 | QR hand-off — beam your inbox to your phone & **log in by scanning** | ❌ | ✅ |
 | Trilingual UI with full RTL | ❌ | ✅ |
 | Self-host on cheap shared hosting | ❌ | ✅ |
@@ -146,7 +146,7 @@ Everything is wiped automatically every 6 hours — the whole inbox, attachments
 
 ## 🛠 Installation (cPanel, ~20 minutes)
 
-> Full visual walkthrough with 15 screenshots lives on the [live site → “Self-host” section](https://temp.metora.ir/#guide).
+> Full visual walkthrough with 15 screenshots lives on the [live site → "Self-host" section](https://temp.metora.ir/#guide).
 
 1. **Database** — cPanel → *MySQL® Databases*: create a DB, a user, grant **ALL PRIVILEGES**. Note the full prefixed names (e.g. `user_tempmail`).
 2. **Upload** — clone/download this repo, upload the contents into your subdomain folder (e.g. `public_html/temp`), extract.
